@@ -1,13 +1,14 @@
-FROM node:20 AS build
+FROM node:22 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-FROM node:20-slim
+FROM node:22-slim
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY server.js ./
 COPY public ./public
 
 EXPOSE 3000
-CMD ["node", "server.js"]
+ENTRYPOINT ["node"]
+CMD ["server.js"]
