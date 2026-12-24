@@ -7,6 +7,11 @@ on:
 
 permissions:
   contents: read
+  id-token: write
+
+env:
+  CHAINGUARD_ORG: 9c96eb93611b40345207aef00f70180d370667a2
+  CHAINGUARD_IDENTITY: 9c96eb93611b40345207aef00f70180d370667a2/16aef10293621729
 
 jobs:
   api:
@@ -16,6 +21,10 @@ jobs:
         working-directory: api
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/chainguard-libraries-auth
+        with:
+          organization: ${{ env.CHAINGUARD_ORG }}
+          identity: ${{ env.CHAINGUARD_IDENTITY }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -29,6 +38,10 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/chainguard-libraries-auth
+        with:
+          organization: ${{ env.CHAINGUARD_ORG }}
+          identity: ${{ env.CHAINGUARD_IDENTITY }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -39,5 +52,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t storefront-api ./api
-      - run: docker build -t storefront-web ./web
+      - uses: ./.github/actions/chainguard-libraries-auth
+        with:
+          organization: ${{ env.CHAINGUARD_ORG }}
+          identity: ${{ env.CHAINGUARD_IDENTITY }}
+      - run: docker build --secret id=netrc,src=$HOME/.netrc -t storefront-api ./api
+      - run: docker build --secret id=npmrc,src=$HOME/.npmrc -t storefront-web ./web
