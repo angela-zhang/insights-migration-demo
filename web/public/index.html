@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Storefront</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; }
+    li { padding: .5rem 0; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <h1>Storefront</h1>
+  <ul id="products"><li>Loading…</li></ul>
+  <script>
+    fetch("/api/products").then((r) => r.json()).then((items) => {
+      document.getElementById("products").innerHTML = items
+        .map((p) => `<li><span>${p.name}</span><span>$${p.price.toFixed(2)}</span></li>`)
+        .join("");
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+services:
+  api:
+    build: ./api
+    environment:
+      JWT_SECRET: change-me
+      DATABASE_URL: postgresql://storefront:storefront@db:5432/storefront
+      REDIS_URL: redis://cache:6379/0
+    ports: ["8000:8000"]
+    depends_on: [db, cache]
+
+  web:
+    build: ./web
+    environment:
+      API_URL: http://api:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: storefront
+      POSTGRES_PASSWORD: storefront
+      POSTGRES_DB: storefront
+    volumes: ["db-data:/var/lib/postgresql/data"]
+
+  cache:
+    image: redis:7
+
+volumes:
+  db-data:
