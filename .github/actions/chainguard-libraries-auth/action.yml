@@ -1,0 +1,38 @@
+name: Chainguard Libraries auth
+description: >
+  Exchange this job's GitHub OIDC token for a short-lived Chainguard Libraries
+  token, and write it to ~/.netrc (pip) and ~/.npmrc (npm). Nothing is stored
+  in the repository. The job needs `permissions: id-token: write`.
+
+inputs:
+  organization:
+    description: Chainguard organization ID.
+    required: true
+  identity:
+    description: ID of the Chainguard assumable identity that trusts this repository.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CG_ORG: ${{ inputs.organization }}
+        CG_IDENTITY: ${{ inputs.identity }}
+      run: |
+        set -euo pipefail
+        gh_token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+          "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://issuer.enforce.dev" | jq -r .value)
+        resp=$(curl -sS -X POST -H "Authorization: Bearer $gh_token" \
+          "https://issuer.enforce.dev/sts/exchange?aud=libraries.cgr.dev&scope=$CG_ORG&identity=$CG_IDENTITY")
+        token=$(jq -r '.token // empty' <<<"$resp")
+        if [ -z "$token" ]; then
+          echo "Chainguard token exchange failed: $resp"
+          exit 1
+        fi
+        echo "::add-mask::$token"
+        auth=$(printf 'token-user:%s' "$token" | base64 | tr -d '\n')
+        echo "::add-mask::$auth"
+        umask 077
+        printf 'machine libraries.cgr.dev login token-user password %s\n' "$token" > ~/.netrc
+        printf '//libraries.cgr.dev/javascript/:_auth=%s\n//libraries.cgr.dev/javascript-upstream/:_auth=%s\n' "$auth" "$auth" > ~/.npmrc
