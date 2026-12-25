@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-FROM node:22-slim
+FROM cgr.dev/angela starter org/node:22-slim
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY server.js ./
